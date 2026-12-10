@@ -686,6 +686,34 @@ The escalating-target rules these interlock with are in
   explanation of what is changing: the reward mechanisms in play, the different
   target score, and the adjusted bonus-move schedule. Panels live in
   `core/Tutorial.jsx` (edit-in-place, shared).
+- **Reward-mode sandbox is not the same thing as a reward level** (user
+  direction 2026-12-10). The sandbox stays its own mode with hand-set levers,
+  its own records and streak, and its own escalating target (shipped as
+  rewardmode v1.6: 40,000 first round, +1,000–3,000 per win, tapering). Arcade
+  reward levels are built separately on top of what the sandbox proves out.
+- **Reward-level levers are randomized "somewhat"** each time a reward level
+  starts (user direction 2026-12-10). Ranges and which levers are eligible are
+  still open.
+- **Reward-level target ≈ 40,000–60,000, driven by the levers** (user
+  direction 2026-12-10). More levers in effect, or larger lever percentages,
+  push the target higher within that band. This supersedes the earlier "own
+  table" wording above: the target comes from the rolled levers, not a fixed
+  table. The formula (how much each lever adds) is not designed yet.
+- **Start-of-level notice** (user direction 2026-12-10, "eventually"): when a
+  reward level starts, tell the player which levers are in effect for it.
+  Wording needs its own pass with the user. Overlaps the "First-time
+  tutorial" item above; the tutorial explains reward levels once, the notice
+  describes each one.
+- **Reward levels — open questions** (raised 2026-12-10, to be asked one at a
+  time):
+  1. Which levers are eligible to be randomized, and within what ranges?
+     Some combinations were flagged in the sandbox as risky (high
+     `cluster_seed` plus high `neighbor_bias` can make near one-colour boards).
+  2. Does the 20k / 50k / 100k bonus-move schedule above still stand?
+  3. Player-facing names for the sandbox and for reward levels.
+  4. How much each lever adds to the target (a weighting per lever, or a
+     simple count of levers in effect).
+
 - **Watch "highest target reached" as the instrument.** If reward generosity
   pushes players past the 10,000-points-per-move break-even (DESIGN.md), that
   stat will climb well past where it sits today. That is the early warning.
@@ -1534,6 +1562,28 @@ cleanup) shipped 2026-05-09 — see "Done" section.
 
 ## Known bugs (carried forward)
 
+- **Parked 2026-12-10 (user chose to do reward mode first), not rejected:**
+  - **Time attack clock stalls while points are landing.** The timer effect in
+    `platforms/timeattack/match3-v12.4-desktop-timeattack.jsx` lists `score`
+    (and `highScore`) among the values that restart it, so every score change
+    throws away the partial second and starts a fresh one-second wait. During
+    a cascade the clock can pause. ~90% confident from the code (campaign's
+    timer omits `score` and does not have this); not measured in play. This
+    is the "dep array includes `score`" item below, re-rated higher.
+  - **DESIGN.md "Known Bugs" is stale.** Four of its five entries were fixed
+    (campaign v1.9, v1.22; time attack v12, v12.4). Only "target scores are
+    placeholders" is still true.
+  - **Dim header text in tablet arcade v12.1** — two `#888` labels (the
+    "Specials on board" line and the high-score / best-combo row) below the project's own `#ccc`
+    contrast floor.
+  - **Reward-mode sandbox: lever values from the web address aren't clamped**
+    to `RWD_RANGES`. Admin-only.
+  - **Possible input lock-up after a long cascade (tablet arcade v12.1 and
+    reward mode v1.6 alike).** Found 2026-12-10 by a scripted browser player:
+    after several real swaps, further valid swaps stopped registering and the
+    combo label stayed on screen. ~60% a test artefact (how the script sends
+    mouse input), ~40% a real lock-up. Not reproduced by hand yet.
+
 - ~~**Phone-418-verses v1.2 padding bump not visibly different on real
   iPhone.**~~ **Resolved by N-6 (2026-05-01)** — superseded by
   responsive redesign. v1.2 baseline kept the chrome at fixed 418px
@@ -1623,6 +1673,18 @@ cleanup) shipped 2026-05-09 — see "Done" section.
 ---
 
 ## Done
+
+- **Reward-mode sandbox wrote into the tablet arcade's records.** 2026-12-10
+  (Session 27), rewardmode **v1.6**. Forked from tablet v11.11, the sandbox
+  still saved to the arcade's high score, best combo, best turn, stats blob
+  and run counter, so one 100k reward round became the arcade's permanent high
+  score and reward wins/losses moved the arcade's streak (which drives its
+  difficulty tiers). Now `match3_rewardmode_*` keys; bonus moves still shared.
+  Same version: own escalating target (40,000 first round, +1,000–3,000 per
+  win, tapering at 12/24/36, saved across refreshes), "Highest target
+  reached", are-you-sure on the out-of-moves End button (tablet v11.13 port),
+  "Victory Round" wording (v11.14 port), drawing and scoring from `core/`.
+  Core `AdminPanel` gained an optional `storageKeys` prop.
 
 - **Phone arcade had no tutorial; header inconsistent with tablet arcade.**
   2026-08-09 (Session 19), phone arcade **v14.0**. The 2026-07-04 tutorial

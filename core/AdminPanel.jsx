@@ -52,6 +52,16 @@ import React, { useState, useEffect } from 'react';
 // at module load to ensure the migration runs on those platforms too.
 // JSON export key `bankedMoves` flipped to `bonusMoves` (no import
 // path exists; harmless to user disk files which stay frozen as-is).
+//
+// 2026-12-10 (reward-mode sandbox v1.6): optional `storageKeys` prop.
+// The reward-mode sandbox now keeps its own stats blob and its own
+// high-score / combo records instead of writing into the arcade's, so
+// its admin panel needs to read (and export, and clear) those keys.
+// Shape: { stats, highScore, highCombo } — any key left out falls back
+// to the arcade default, so every other platform is unaffected and
+// needs no change. The one-time migrations above still act on the
+// default keys only; the reward-mode keys are new and never held the
+// old field names.
 // =============================================================================
 
 const STATS_KEY        = 'match3_stats';
@@ -168,9 +178,9 @@ function defaultStats() {
   };
 }
 
-function loadStats() {
+function loadStats(statsKey = STATS_KEY) {
   try {
-    const raw = localStorage.getItem(STATS_KEY);
+    const raw = localStorage.getItem(statsKey);
     return raw ? { ...defaultStats(), ...JSON.parse(raw) } : null;
   } catch {
     return null;
@@ -228,23 +238,26 @@ function computeDerived(stats) {
 
 // -----------------------------------------------------------------------------
 
-function AdminPanel({ onClose, constants = {} }) {
+function AdminPanel({ onClose, constants = {}, storageKeys = {} }) {
+  const statsKey     = storageKeys.stats     || STATS_KEY;
+  const highScoreKey = storageKeys.highScore || 'match3_highScore';
+  const highComboKey = storageKeys.highCombo || 'match3_highCombo';
   const [stats, setStats]             = useState(null);
   const [bonusMoves, setBonusMoves] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
-    setStats(loadStats());
+    setStats(loadStats(statsKey));
     setBonusMoves(parseInt(localStorage.getItem(BONUS_MOVES_KEY) || '0', 10));
   }, []);
 
   const handleExport = () => {
     const data = {
-      stats: loadStats(),
+      stats: loadStats(statsKey),
       bonusMoves: parseInt(localStorage.getItem(BONUS_MOVES_KEY) || '0', 10),
-      highScore: localStorage.getItem('match3_highScore'),
-      highCombo: localStorage.getItem('match3_highCombo'),
+      highScore: localStorage.getItem(highScoreKey),
+      highCombo: localStorage.getItem(highComboKey),
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -262,7 +275,7 @@ function AdminPanel({ onClose, constants = {} }) {
       setTimeout(() => setConfirmClear(false), 3000);
       return;
     }
-    localStorage.removeItem(STATS_KEY);
+    localStorage.removeItem(statsKey);
     setStats(null);
     setConfirmClear(false);
   };
