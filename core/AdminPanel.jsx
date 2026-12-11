@@ -62,6 +62,19 @@ import React, { useState, useEffect } from 'react';
 // needs no change. The one-time migrations above still act on the
 // default keys only; the reward-mode keys are new and never held the
 // old field names.
+//
+// 2026-12-11: optional "Set high score" box (prop `canSetHighScore`).
+// User request: reset the arcade high score by hand (it lives in the
+// browser, so it can only be changed on the device itself). Opt-in,
+// because not every host has a high score that this key means anything
+// for — campaign has none, and the verses pages share the arcade's key,
+// so a box there would silently edit the arcade's record. Hosts that opt
+// in: tablet arcade (v12.2) and the reward-mode sandbox (v1.7, which
+// passes its own `storageKeys.highScore`, so the box edits reward mode's
+// record, not the arcade's). Saving writes the key and reloads the page:
+// the host game holds the high score in memory, and a reload is the
+// simplest way to make the header show the new number and to stop the
+// old in-memory value being written back later.
 // =============================================================================
 
 const STATS_KEY        = 'match3_stats';
@@ -238,7 +251,7 @@ function computeDerived(stats) {
 
 // -----------------------------------------------------------------------------
 
-function AdminPanel({ onClose, constants = {}, storageKeys = {} }) {
+function AdminPanel({ onClose, constants = {}, storageKeys = {}, canSetHighScore = false, highScoreLabel = 'High score' }) {
   const statsKey     = storageKeys.stats     || STATS_KEY;
   const highScoreKey = storageKeys.highScore || 'match3_highScore';
   const highComboKey = storageKeys.highCombo || 'match3_highCombo';
@@ -246,6 +259,12 @@ function AdminPanel({ onClose, constants = {}, storageKeys = {} }) {
   const [bonusMoves, setBonusMoves] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  // 2026-12-11: "Set high score" box (only rendered when canSetHighScore).
+  const [currentHighScore] = useState(() => {
+    try { return parseInt(localStorage.getItem(highScoreKey) || '0', 10) || 0; } catch { return 0; }
+  });
+  const [highScoreInput, setHighScoreInput] = useState('');
+  const [highScoreError, setHighScoreError] = useState('');
 
   useEffect(() => {
     setStats(loadStats(statsKey));
@@ -267,6 +286,21 @@ function AdminPanel({ onClose, constants = {}, storageKeys = {} }) {
     a.download = `match3-stats-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  // 2026-12-11: write the typed number as the high score, then reload so the
+  // game picks it up (see header comment for why a reload).
+  const handleSetHighScore = () => {
+    const cleaned = highScoreInput.replace(/[,\s]/g, '');
+    if (!/^\d+$/.test(cleaned)) {
+      setHighScoreError('Type a whole number, 0 or more.');
+      return;
+    }
+    try { localStorage.setItem(highScoreKey, String(parseInt(cleaned, 10))); } catch {
+      setHighScoreError('Could not save — browser storage unavailable.');
+      return;
+    }
+    window.location.reload();
   };
 
   const handleClear = () => {
@@ -426,6 +460,39 @@ function AdminPanel({ onClose, constants = {}, storageKeys = {} }) {
             )}
           </div>
         </>
+      )}
+
+      {/* ── Set high score (2026-12-11, opt-in) ─────────────────────────────── */}
+      {canSetHighScore && (
+        <div style={S.card}>
+          <span style={S.label}>{highScoreLabel}</span>
+          <div style={S.row}>
+            <span style={S.dim}>Current</span>
+            <span style={S.val}>{currentHighScore.toLocaleString()}</span>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', paddingTop: '8px', flexWrap: 'wrap' }}>
+            <span style={S.dim}>Set to</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={highScoreInput}
+              onChange={e => { setHighScoreInput(e.target.value); setHighScoreError(''); }}
+              placeholder="e.g. 0"
+              aria-label={`New ${highScoreLabel.toLowerCase()}`}
+              style={{ width: '110px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #444', background: '#111', color: '#fff', fontFamily: 'monospace', fontSize: '13px' }}
+            />
+            <button
+              onClick={handleSetHighScore}
+              disabled={highScoreInput.trim() === ''}
+              style={{ ...S.btn, background: highScoreInput.trim() === '' ? '#222' : '#3a2a0a', color: highScoreInput.trim() === '' ? '#888' : '#ffd54f' }}
+            >
+              Save and reload
+            </button>
+          </div>
+          {highScoreError && (
+            <div style={{ color: '#f87171', fontSize: '12px', paddingTop: '6px' }}>{highScoreError}</div>
+          )}
+        </div>
       )}
 
       {/* ── Actions ──────────────────────────────────────────────────────────── */}
