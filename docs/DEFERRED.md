@@ -1578,6 +1578,12 @@ cleanup) shipped 2026-05-09 — see "Done" section.
     contrast floor.
   - **Reward-mode sandbox: lever values from the web address aren't clamped**
     to `RWD_RANGES`. Admin-only.
+  - **Bonus-move counts can disagree between tablet pages** (reported
+    2026-12-11: 53 in arcade, 155 in reward mode, same shared key). Leading
+    hypothesis (~50%): each page reads `match3_bonusMoves` once at load, so a
+    page restored by the back button or left open in another tab shows, and
+    later writes back, a stale count. Awaiting the user's refresh test; see
+    PROGRESS-2026-12-11 for the other hypotheses and the proposed fix.
   - **Possible input lock-up after a long cascade (tablet arcade v12.1 and
     reward mode v1.6 alike).** Found 2026-12-10 by a scripted browser player:
     after several real swaps, further valid swaps stopped registering and the
@@ -1673,6 +1679,11 @@ cleanup) shipped 2026-05-09 — see "Done" section.
 ---
 
 ## Done
+
+- **No way to reset a high score without browser tools.** 2026-12-11
+  (Session 28), tablet arcade **v12.2** + rewardmode **v1.7**: opt-in "Set
+  high score" box in core `AdminPanel`. User asked to reset the arcade high
+  score (inflated by pre-v1.6 reward-mode rounds).
 
 - **Reward-mode sandbox wrote into the tablet arcade's records.** 2026-12-10
   (Session 27), rewardmode **v1.6**. Forked from tablet v11.11, the sandbox
